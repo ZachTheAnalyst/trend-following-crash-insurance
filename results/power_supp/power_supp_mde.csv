@@ -1,0 +1,10 @@
+period,block_setting,mde_pct,paths_used
+full,pw,4.0,500
+full,252,6.0,500
+full,1260,6.0,500
+pre1993,pw,6.0,500
+pre1993,252,6.0,500
+pre1993,1260,6.0,2000
+post1992,pw,6.0,500
+post1992,252,8.0,2000
+post1992,1260,8.0,2000
