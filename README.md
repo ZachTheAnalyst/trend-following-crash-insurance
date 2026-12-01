@@ -64,6 +64,12 @@ Portfolio and H1 code (`src/portfolio.py`, `src/h1.py`), logged 2026-09-29, befo
 - **Newey-West check.** Same lag rule as the power analysis, Bartlett kernel, normal p-value. Reported only as a check.
 - **Seed.** 20260929. `python -m src.h1` refuses to run without `--confirm-unblind`.
 
+Volatility-targeting rule, family 6 (src/rules.py), logged 2026-11-30. No strategy result had been computed. None of these changes a grid, a parameter or a hypothesis.
+
+- **Volatility.** σ̂  is the sample standard deviation (n-1) of the industry's daily returns over the last V days, including today, times √252. Returns come from the industry's total-return index. 
+- **Target weight.** min(σ* / σ̂, 1), and 1 when σ̂ =0. The rule starts on the first day V returns exist, at that day's target weight. 
+- **Rebalancing.** At each month-end the held weight is reset to the target. On other days it is reset only if the target is more than 0.05 away from the weight currently held; otherwise the held weight stays. 
+
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
 Run the data checks with `python -m src.validate_data data/raw/2026-09-28`.
