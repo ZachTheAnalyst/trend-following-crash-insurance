@@ -68,7 +68,12 @@ Volatility-targeting rule, family 6 (src/rules.py), logged 2026-11-30. No strate
 
 - **Volatility.** σ̂  is the sample standard deviation (n-1) of the industry's daily returns over the last V days, including today, times √252. Returns come from the industry's total-return index. 
 - **Target weight.** min(σ* / σ̂, 1), and 1 when σ̂ =0. The rule starts on the first day V returns exist, at that day's target weight. 
-- **Rebalancing.** At each month-end the held weight is reset to the target. On other days it is reset only if the target is more than 0.05 away from the weight currently held; otherwise the held weight stays. 
+- **Rebalancing.** At each month-end the held weight is reset to the target. On other days it is reset only if the target is more than 0.05 away from the weight currently held; otherwise the held weight stays.
+
+Trend plus volatility rule, family 7 (src/rules.py), logged 2026-12-01. No strategy result had been computed. None of these changes a grid, a parameter or a hypothesis.
+- **Weight.** The family 4 signal (1 or 0) times the family 6 weight, with the same L, V and σ* as the plan's grid.
+- **Rebalancing.** The family 6 weight keeps its own rule (month-end, or a move of more than 0.05). The signal changes only at month-end, so the product follows the same rule.
+- **Start.** The rule is valid only when both parts are valid. 
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
