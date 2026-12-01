@@ -207,3 +207,51 @@ def test_evaluation_start_is_the_later_of_the_two_dates():
     idx = pd.bdate_range("2000-01-03", periods=600)
     assert evaluation_start(idx, pd.Timestamp("2000-06-01")) == pd.Timestamp("2000-12-29")
     assert evaluation_start(idx, pd.Timestamp("2001-03-01")) == pd.Timestamp("2001-03-01")
+
+
+def test_vol_target_flat_price_gives_full_weight_after_the_window():
+    from src.rules import family6_vol_target
+
+    level = pd.Series(1.0, index=DAYS)
+    w = family6_vol_target(level, 21, 0.15)
+    assert w.iloc[:21].isna().all()
+    assert (w.iloc[21:] == 1.0).all()
+
+
+def test_vol_target_matches_a_hand_calculated_weight():
+    from src.rules import family6_vol_target
+
+    # Daily returns alternate +2% and -2%. Over 20 days that is 10 of each,
+    # mean 0, so the sample std is 0.02 * sqrt(20/19).
+    steps = np.where(np.arange(N_DAYS) % 2 == 0, 1.02, 0.98)
+    level = pd.Series(np.cumprod(steps), index=DAYS)
+    w = family6_vol_target(level, 20, 0.15)
+    expected = 0.15 / (0.02 * (20 / 19) ** 0.5 * 252**0.5)
+    assert w.dropna().iloc[0] == pytest.approx(expected)
+    assert w.dropna().between(0.0, 1.0).all()
+
+
+def test_vol_target_rebalances_only_at_month_end_or_beyond_the_band():
+    from src.rules import family6_vol_target
+
+    rng = np.random.default_rng(1)
+    level = pd.Series(np.cumprod(1 + rng.normal(0.0, 0.015, N_DAYS)), index=DAYS)
+    sigma_star, V = 0.15, 21
+    w = family6_vol_target(level, V, sigma_star)
+
+    # The target, worked out again here without using the function. 
+    ret = level.pct_change()
+    target = (sigma_star / (ret.rolling(V).std() * 252**0.5)).clip(upper=1.0)
+
+    month_end = month_end_mask(DAYS)
+    prev = w.shift(1)
+    both = w.notna() & prev.notna()
+    changed_mid = both & (w != prev) & ~month_end
+    kept_mid = both & (w == prev) & ~month_end
+    assert changed_mid.sum() > 0 and kept_mid.sum() > 0 
+
+    assert ((w - prev).abs()[changed_mid] > 0.05).all()
+    assert np.allclose(w[changed_mid], target[changed_mid])
+    assert ((target - w).abs()[kept_mid] <= 0.05).all()
+    at_end = month_end & w.notna()
+    assert np.allclose(w[at_end], target[at_end])

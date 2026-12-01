@@ -129,6 +129,23 @@ def family5_breakout(level, N, band=0.0):
     exit_ = level < low * (1.0 - band)
     return _hold_between_bands(enter, exit_, valid)
 
+def family6_vol_target(level, V, sigma_star, band=0.05):
+    """Stock weight = min(sigma_star / sigma_hat, 1), rebalanced at month-end or when the target is more than 'band' away from the weight held."""
+    ret = level / level.shift(1) - 1.0
+    sigma = ret.rolling(V, min_periods=V).std() * np.sqrt(252)
+    target = (sigma_star / sigma).clip(upper=1.0)
+    month_end = month_end_mask(level.index).to_numpy()
+    target = target.to_numpy()
+    held = np.full(len(level), np.nan)
+    current = np.nan
+    for i in range(len(level)):
+        if np.isnan(target[i]):
+            current = np.nan
+        elif np.isnan(current) or month_end[i] or abs(target[i] - current) > band:
+            current = target[i]
+        held[i] = current
+    return pd.Series(held, index=level.index)
+
 
 def catalog_families_1_to_5():
     """The locked grid of families 1-5 as (name, function(level, rf)). 76 rules."""
