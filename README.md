@@ -93,6 +93,8 @@ Share of 500 paths in which the Newey-West version of H1 rejects at alpha = 0.05
 
 **Exploratory, superseded:** a first look with larger effects (300 paths, unsaved) suggested 80% power arrives near 3.5-4% a year for the full sample and near 8% a year for post-1992. Those numbers are not to be cited. They are replaced by the supplementary run logged under Deviations (2026-09-29), which saves everything.
 
+**Supplementary run (2026-11-30):** The extra run used the grid fixed in advance (effects of 0, 3, 4, 6, 8 and 12 percent a year, plus the full grid in the three flagged cells). The smallest effect the test detects with 80% power is 4% a year in the full sample with Politis-White blocks, 6% a year in most other cells, and 8% a year in post-1992 with 252-day and 1,260-day blocks. Every cell reaches 80% by 12%. With no true effect, the test rejects between 3% and 11% of the time against the nominal 5%. The dip in rejection rates at small effects held up with 2,000 paths, so it is not noise. The registered run is unchanged, and the plan's answer stays "MDE above 2.0". Results are in results/power_supp/. 
+
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
 
