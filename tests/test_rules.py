@@ -255,3 +255,36 @@ def test_vol_target_rebalances_only_at_month_end_or_beyond_the_band():
     assert ((target - w).abs()[kept_mid] <= 0.05).all()
     at_end = month_end & w.notna()
     assert np.allclose(w[at_end], target[at_end])
+
+
+def test_trend_vol_is_zero_when_the_trend_says_cash():
+    from src.rules import family7_trend_vol
+
+
+    level = pd.Series(1.0, index=DAYS) # flat price: the T-bill beats it, so cash
+    w = family7_trend_vol(level, RF, 6, 63, 0.15)
+    assert w.notna().any()
+    assert w.dropna().eq(0.0).all()
+
+
+def test_trend_vol_is_full_weight_in_a_calm_steady_rise():
+    from src.rules import family7_trend_vol
+
+    level = pd.Series(1.002 ** np.arange(N_DAYS), index=DAYS) #no volatility
+    w = family7_trend_vol(level, RF, 6, 63, 0.15)
+    assert w.notna().any()
+    assert np.allclose(w.dropna(), 1.0)
+
+
+def test_trend_vol_is_trend_times_weight_and_valid_only_when_both_are():
+    from src.rules import family4_tsmom, family6_vol_target, family7_trend_vol
+
+    rng = np.random.default_rng(3)
+    steps = np.r_[rng.normal(0.002, 0.01, 250), rng.normal(-0.004, 0.01, N_DAYS - 250)]
+    level = pd.Series(np.cumprod(1 + steps), index=DAYS)
+    w = family7_trend_vol(level,RF, 6, 63, 0.10)
+    trend = family4_tsmom(level, RF, 6)
+    weight = family6_vol_target(level, 63, 0.10)
+    assert (w.dropna() == 0).any() and (w.dropna() > 0).any()
+    assert (w.isna() == (trend.isna() | weight.isna())).all()
+    assert np.allclose(w.dropna(), (trend * weight).dropna())

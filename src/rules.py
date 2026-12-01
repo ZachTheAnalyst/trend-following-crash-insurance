@@ -146,6 +146,12 @@ def family6_vol_target(level, V, sigma_star, band=0.05):
         held[i] = current
     return pd.Series(held, index=level.index)
 
+def family7_trend_vol(level, rf, L, V, sigma_star):
+    """Family 4 signal times family 6 weight."""
+    trend = family4_tsmom(level, rf, L)
+    weight = family6_vol_target(level, V, sigma_star)
+    return trend * weight 
+
 
 def catalog_families_1_to_5():
     """The locked grid of families 1-5 as (name, function(level, rf)). 76 rules."""
