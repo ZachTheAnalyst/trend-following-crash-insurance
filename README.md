@@ -76,6 +76,20 @@ Trend plus volatility rule, family 7 (src/rules.py), logged 2026-12-01. No strat
 - **Rebalancing.** The family 6 weight keeps its own rule (month-end, or a move of more than 0.05). The signal changes only at month-end, so the product follows the same rule.
 - **Start.** The rule is valid only when both parts are valid. 
 
+
+### Rules family 8 (industry momentum)
+
+- **Signal:** on each month-end day t, industry i's score is level_i[t-21] / level_i[t-21*(J+1)] - 1 on the total-return index (skips the latest month; J = 12 needs 273 days)
+- **Ranking:** only industries active on day t are ranked.
+- **Ties:** broken by column order. 
+- **Holdings:** the top K industries at weight 1/K each; if fewer than K are active, hold all active industries equally. (Never happens after the evaluation start: at least 40 industries are active.) 
+- **Timing:** weights set at month-end t apply from day t+1 (one-day lag).
+- **Rebalancing:** back to 1/K daily within the month; always fully invested, no cash.
+- **Cost:** c x sum over i of |Δw_i|, c = 10 bp.
+- **Grid:** J in {6, 12}, K in {5, 10}; flagship J = 12, K = 10.
+- **Exploratory** (not registered): a 12-0 version (no skipped month) for J = 12, K = 10, reported separately as exloratory, because industry momentum is strongest at the one-month horizon (Moskowitz and Grinblatt 1999) and is not robust to skipping a month (Grundy and Martin 2001). Logged before any family 8 results. 
+
+
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
 Run the data checks with `python -m src.validate_data data/raw/2026-09-28`.
