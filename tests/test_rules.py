@@ -19,6 +19,7 @@ from src.rules import (
     family3_ema,
     family4_tsmom,
     family5_breakout,
+    family8_industry_momentum,
     month_end_mask,
 )
 
@@ -288,3 +289,45 @@ def test_trend_vol_is_trend_times_weight_and_valid_only_when_both_are():
     assert (w.dropna() == 0).any() and (w.dropna() > 0).any()
     assert (w.isna() == (trend.isna() | weight.isna())).all()
     assert np.allclose(w.dropna(), (trend * weight).dropna())
+
+
+def test_family8_hand_check_top_k():
+    """hand-check: A and D have the best returns, so K = 2 holds them at .5."""
+
+    t = np.arange(N_DAYS)
+    level = pd.DataFrame({"A": 1.001 ** t, "B": 1.0002 ** t, 
+                          "C": 0.999 ** t, "D": 1.0005 ** t}, index=DAYS)
+    active = pd.DataFrame(True, index=DAYS, columns=level.columns)
+    w = family8_industry_momentum(level, active, J=1, K=2)
+    assert w.iloc[-1].tolist() == [0.5, 0.0, 0.0, 0.5]
+    assert w.iloc[0].isna().all()
+    assert w.dropna().sum(axis=1).round(12).eq(1.0).all()
+
+
+def test_family8_ties_and_too_few_active():
+    """Ties go by column order; fewer than K active means hold all active equally."""
+    flat = pd.DataFrame(1.0, index=DAYS, columns=list("ABCD"))
+    active = pd.DataFrame(True, index=DAYS, columns=flat.columns)
+    w = family8_industry_momentum(flat, active, J=1, K=2)
+    assert w.iloc[-1].tolist() == [0.5, 0.5, 0.0, 0.0]
+
+    t = np.arange(N_DAYS)
+    level = pd.DataFrame({"A": 1.001 ** t, "B": 1.0002 ** t, 
+                          "C": 0.999 ** t, "D": 1.0005 ** t}, index=DAYS)
+    active2 = active.copy()
+    active2[["B", "D"]] = False
+    w2 = family8_industry_momentum(level, active2, J=1, K=3)
+    assert w2.iloc[-1].tolist() == [0.5, 0.0, 0.5, 0.0]
+
+
+def test_family8_weights_change_only_at_month_end():
+    t = np.arange(N_DAYS)
+    level = pd.DataFrame({"A": 1.001 ** t, "B": 1.0002 ** t,
+                          "C": 0.999 ** t, "D": 1.0005 ** t}, index=DAYS)
+    active = pd.DataFrame(True, index=DAYS, columns=level.columns)
+    w = family8_industry_momentum(level, active, J=1, K=2)
+    me = month_end_mask(DAYS).to_numpy()
+    valid = w.notna().all(axis=1).to_numpy()
+    for i in range(1, N_DAYS):
+        if valid[i - 1] and not me[i]:
+            assert (w.iloc[i] == w.iloc[i-1]).all()

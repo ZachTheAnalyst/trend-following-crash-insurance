@@ -153,6 +153,25 @@ def family7_trend_vol(level, rf, L, V, sigma_star):
     return trend * weight 
 
 
+def family8_industry_momentum(level, active, J, K, month=21):
+    """Industry momentum: at each month-end, hold the top K active industries by J-month return skipping the latest month, at 1/K each.
+      level, active: DataFrames (days x industries). Returns target weights (NaN before the first valid month-end)."""
+    score = level.shift(month) / level.shift(month * (J + 1)) - 1
+    me = month_end_mask(level.index)
+    weights = pd.DataFrame(np.nan, index=level.index, columns=level.columns)
+
+    for t in level.index[me]:
+        s = score.loc[t][active.loc[t] & score.loc[t].notna()]
+        if s.empty:
+            continue
+        top = s.sort_values(ascending=False, kind="mergesort").index[:K]
+        row = pd.Series(0.0, index=level.columns)
+        row[top] = 1.0 / len(top)
+        weights.loc[t] = row
+
+    return weights.ffill()
+
+
 def catalog_families_1_to_5():
     """The locked grid of families 1-5 as (name, function(level, rf)). 76 rules."""
     import itertools

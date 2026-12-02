@@ -87,7 +87,7 @@ Trend plus volatility rule, family 7 (src/rules.py), logged 2026-12-01. No strat
 - **Rebalancing:** back to 1/K daily within the month; always fully invested, no cash.
 - **Cost:** c x sum over i of |Δw_i|, c = 10 bp.
 - **Grid:** J in {6, 12}, K in {5, 10}; flagship J = 12, K = 10.
-- **Exploratory** (not registered): a 12-0 version (no skipped month) for J = 12, K = 10, reported separately as exloratory, because industry momentum is strongest at the one-month horizon (Moskowitz and Grinblatt 1999) and is not robust to skipping a month (Grundy and Martin 2001). Logged before any family 8 results. 
+- **Exploratory** (not registered): a 12-0 version (no skipped month) for J = 12, K = 10, reported separately as exploratory, because industry momentum is strongest at the one-month horizon (Moskowitz and Grinblatt 1999) and is not robust to skipping a month (Grundy and Martin 2001). Logged before any family 8 results. 
 
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
