@@ -6,7 +6,7 @@ import pytest
 
 from src import data, rules
 from src.engine import backtest
-from src.portfolio import evaluation_frame, signals_50_200, strategy_portfolio
+from src.portfolio import evaluation_frame, signals_50_200, strategy_portfolio, weights_portfolio
 
 
 def _hand_example():
@@ -112,3 +112,41 @@ def test_evaluation_frame_starts_on_the_given_date():
     ret, rf, signal, active = _hand_example()
     out = strategy_portfolio(ret, rf, signal, active, cost=0.01)
     assert evaluation_frame(out, pd.Timestamp(ret.index[3])).index[0] == ret.index[3]
+
+
+def _weights_example():
+    """3 industries, 4 days. day 0-1: hold A and B. Day 2-3: swap B for C."""
+    idx = pd.bdate_range("2000-01-03", periods = 4)
+    ret =pd.DataFrame({"A": [0.0, 0.02, 0.01, 0.03],
+                       "B": [0.0, 0.04, -0.01, 0.01],
+                       "C": [0.0, 0.10, 0.05, -0.02]}, index = idx)
+    weights = pd.DataFrame({"A": [0.5, 0.5, 0.5, 0.5],
+                            "B": [0.5, 0.5, 0.0, 0.0],
+                            "C": [0.0, 0.0, 0.5, 0.5]}, index = idx)
+    return ret, weights
+
+
+def test_weights_portfolio_hand_check_return():
+    """Day 1 holds A and B at 0.5: 0.5 x 0.02 + 0.5 x 0.04 = 0.03."""
+    ret, weights = _weights_example()
+    p = weights_portfolio(ret, weights)
+    assert p["gross"].iloc[0] == pytest.approx(0.03)
+    assert p["net"].iloc[0] == pytest.approx(0.03) # no entry trade
+
+
+def test_weights_portfolio_swap_costs_10bp():
+    """Swapping B for C is a weights change of 1, so cost = 0.001 (10bp)."""
+    ret, weights = _weights_example()
+    p = weights_portfolio(ret, weights)
+    last = p.iloc[-1]
+    assert last["turnover"] == pytest.approx(1.0)
+    assert last["gross"] == pytest.approx(0.5 * 0.03 + 0.5 * -0.02)
+    assert last["net"] == pytest.approx(last["gross"] - 0.001)
+
+
+def test_weights_portfolio_one_day_lag():
+    """Weights set on day 0 are first held on day 1, so the output starts on day 1."""
+    ret, weights = _weights_example()
+    p = weights_portfolio(ret, weights)
+    assert p.index[0] == ret.index[1]
+    assert len(p) == 3

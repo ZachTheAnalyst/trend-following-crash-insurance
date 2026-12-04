@@ -72,3 +72,15 @@ def strategy_portfolio(ret, rf, signal, active, cost=COST):
 def evaluation_frame(portfolio, start):
     """Portfolio rows from the evaluation start date on."""
     return portfolio.loc[start:]
+
+
+def weights_portfolio(ret, weights, cost=COST):
+    """Daily net return of a fully invested portfolio held at given target weights 
+    (family 8)n. weights: decided at each close (date x industry), NaN before valid. 
+    Returns a DataFrame with columns net, gross and turnover."""
+    w = weights.shift(1)  # one-day lag
+    turnover = w.diff().abs().sum(axis=1)   # first held day: no entry trade
+    gross = (w * ret).sum(axis=1)
+    out = pd.DataFrame({"net": gross - cost * turnover,
+                        "gross": gross, "turnover": turnover})
+    return out[w.notna().any(axis=1)]

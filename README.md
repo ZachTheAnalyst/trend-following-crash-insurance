@@ -88,7 +88,7 @@ Trend plus volatility rule, family 7 (src/rules.py), logged 2026-12-01. No strat
 - **Cost:** c x sum over i of |Δw_i|, c = 10 bp.
 - **Grid:** J in {6, 12}, K in {5, 10}; flagship J = 12, K = 10.
 - **Exploratory** (not registered): a 12-0 version (no skipped month) for J = 12, K = 10, reported separately as exploratory, because industry momentum is strongest at the one-month horizon (Moskowitz and Grinblatt 1999) and is not robust to skipping a month (Grundy and Martin 2001). Logged before any family 8 results. 
-
+- **Portfolio:** 'weights_portfolio' in src/portfolio.py; net = sum of w_i x r_i minus c x sum of |Δw_i|, on the lagged weights. The first held day is not an entry trade (same convention as families 1-7).
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
