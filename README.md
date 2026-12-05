@@ -15,14 +15,14 @@ Moving-average trend-following usually earns less than buy-and-hold but loses le
 
 ## Status
 - [x] Analysis plan written and pre-registered
-- [x] Validation tests (all 6 done) and trend rules for families 1-5 (`src/rules.py`)
+- [x] Validation tests (all 6 done) and trend rules for families 1-8 (`src/rules.py`)
 - [x] Backtest engine (`src/engine.py`)
 - [x] Data download (raw files in `data/raw/2026-09-28/`)
 - [x] Data loader and SQL data checks (`src/data.py`, `sql/data_checks.sql`)
 - [x] Replication checks run (checks 1 and 2 not met, see Deviations; check 3 is covered by the SQL data checks)
 - [x] Power analysis (run 2026-09-29: no cell reaches 80% power by 2.0% per year, see Power analysis results)
-- [x] Portfolio layer and H1 code written and tested on made-up data (`src/portfolio.py`, `src/h1.py`); NOT yet run on real data
-- [ ] Primary test (H1) run on real data
+- [x] Portfolio layer and H1 code written and tested on made-up data (`src/portfolio.py`, `src/h1.py`); run on real data 2026-12-04
+- [X] Primary test (H1) run on real data (2026-12-04, see H1 result)
 - [ ] Secondary tests and robustness
 - [ ] Paper
 
@@ -122,6 +122,26 @@ Share of 500 paths in which the Newey-West version of H1 rejects at alpha = 0.05
 **Exploratory, superseded:** a first look with larger effects (300 paths, unsaved) suggested 80% power arrives near 3.5-4% a year for the full sample and near 8% a year for post-1992. Those numbers are not to be cited. They are replaced by the supplementary run logged under Deviations (2026-09-29), which saves everything.
 
 **Supplementary run (2026-11-30):** The extra run used the grid fixed in advance (effects of 0, 3, 4, 6, 8 and 12 percent a year, plus the full grid in the three flagged cells). The smallest effect the test detects with 80% power is 4% a year in the full sample with Politis-White blocks, 6% a year in most other cells, and 8% a year in post-1992 with 252-day and 1,260-day blocks. Every cell reaches 80% by 12%. With no true effect, the test rejects between 3% and 11% of the time against the nominal 5%. The dip in rejection rates at small effects held up with 2,000 paths, so it is not noise. The registered run is unchanged, and the plan's answer stays "MDE above 2.0". Results are in results/power_supp/. 
+
+## H1 result
+Run 2026-12-04 with 'python -m src.h1 data/raw/2026-09-28 results/h1 --confirm-unblind', 
+from commit 1e8d795, on a clean working copy. Raw output: 'results/h1/h1_primary.json'
+(commit 4503e5f, unedited). Reproduced exactly in a second environment. 
+
+50/200 rule, equal-weighted industries, 10bp, gamma = 5, 1927-07 to 2025-12 (1,182
+months):
+
+| Measure | Value |
+|---|---|
+| Delta-CE (% per year) | +4.15 |
+| 95% CI, bootstrap-t (verdict) | 0.65 to 8.95 |
+| 95% CI, percentile (check) | 0.54 to 8.01 | 
+| Bootstrap p-value (primary test on mean d_m) | 0.060 |
+| Newey-West p-value (check) | 0.036 |
+| Block length (months) | 3.0 |
+| Verdict bin | Worth it, meaningful | 
+
+**Reading:** the plan's verdict rule, based on the bootstrap-t CI, puts H1 in "Worth it, meaningful". The primary bootstrap test on the mean of d_m does not reject at alpha = 0.05 (p = 0.060). The two disagree at the margin because Delta-CE is a nonlinear function of the two means. Both are reported; neither is preferred. The estimate is close to the smallest effect the power analysis could detect (about 4 points a year), so the evidence is suggestive, not decisive. The plan's crash-dependence checks (H1 without 1929-1939, and leaving out each crash cycle) come next.
 
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
