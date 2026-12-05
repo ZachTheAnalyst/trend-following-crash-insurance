@@ -191,22 +191,41 @@ def catalog_families_1_to_5():
     return out
 
 
-def first_day_all_rules_valid(index):
-    """First date on which every rule of families 1-5 has a valid signal.
+def catalog_families_6_to_7():
+    """The locked grid of families 6-7 as (name, function(level, rf)). 10 rules."""
+    import itertools
 
-    Depends only on the trading calendar, not on prices, so it is computed on a
-    flat price series: no return of any strategy is used. Families 6-8 need at
-    most 273 trading days (family 8: 12 months + the skipped month, at 21 days
-    each), which the 273-day rule already covers.
+    out = []
+    for V, s in itertools.product([21, 63, 126], [0.10, 0.15]):
+        out.append((f"f6 V{V} s{s}", lambda x, rf, V=V, s=s: family6_vol_target(x, V, s)))
+    for L, s in itertools.product([6, 12], [0.10, 0.15]):
+        out.append((f"f7 L{L} s{s}", lambda x, rf, L=L, s=s: family7_trend_vol(x, rf, L, 63, s)))
+    return out
+
+
+def first_day_all_rules_valid(index):
+    """First date on which every rule of families 1-8 has a valid signal.
+
+    Depends only on the trading calendar, not on prices, so it is computed on flat prices: no return of any strategy is used.
     """
+    import itertools
+
     level = pd.Series(1.0, index=index)
     rf = pd.Series(0.0, index=index)
     latest = None
-    for _, rule in catalog_families_1_to_5():
+    for _, rule in catalog_families_1_to_5() + catalog_families_6_to_7():
         first = rule(level, rf).first_valid_index()
         if first is None:
             raise ValueError("calendar is too short for the longest rule")
         latest = first if latest is None else max(latest, first)
+
+    flat = pd.DataFrame(1.0, index=index, columns=range(10))
+    all_active = pd.DataFrame(True, index=index, columns=flat.columns)
+    for J, K in itertools.product([6, 12], [5, 10]):
+        first = family8_industry_momentum(flat, all_active, J, K).first_valid_index()
+        if first is None:
+            raise ValueError("calendar is too short for the longest rule")
+        latest = max(latest, first)
     return latest
 
 
