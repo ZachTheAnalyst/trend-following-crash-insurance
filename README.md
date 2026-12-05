@@ -91,6 +91,16 @@ Trend plus volatility rule, family 7 (src/rules.py), logged 2026-12-01. No strat
 - **Portfolio:** 'weights_portfolio' in src/portfolio.py; net = sum of w_i x r_i minus c x sum of |Δw_i|, on the lagged weights. The first held day is not an entry trade (same convention as families 1-7).
 - **Evaluation start, rechecked 2026-12-04:** 'first_day_all_rules_valid' now also checks families 6-8 (10+4 rules) on a flat calendar, with no returns used. On the real calendar the start is unchanged at 1927-06-30. On the unit test's synthetic calendar (from 2000-01-03) the slowest rule is now family 7/8 at 273 days, so that test's expected date moves from 2000-12-29 to 2001-01-31.
 
+Crash-dependence check (plan item 11), logged 2026-12-04, after H1 and before this check was run. It adds no hypothesis and changes no verdict.
+
+- **Market index.** Daily total-return index from French's market return (Mkt-RF + RF), 1926-07 to 2025-12.
+- **Crash cycle.** Every episode where the index falls 20% or more below its prior peak. 
+Peak: the last record high before the 20% drop. Trough: the lowest close before recovery.
+Recovery: the first close at or above the old peak. A deeper second drop before recovery stays in the same cycle. A cycle not recovered by 2025-12-31 is open.
+- **Leaving a cycle out.** Drop every calendar month with at least one day in the cycle (peak month through recovery month, or through 2025-12 if open)
+- **1929-1939 run.** Drop the months 1929-01 through 1939-12.
+- **Test.** The same H1 code, seed and 10,000 draws on the remaining months, joined end to end. 
+- **Reporting.** Delta-CE, both 95% CIs and the bootstrap p-value for each run, next to H1. These are robustness checks; H1's verdict stays as reported.
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
