@@ -108,13 +108,12 @@ H2 Sharpe test (Ledoit and Wolf 2008, Journal of Empirical Finance 15, 850-859),
 - **Standard error.** Delta method (paper eq. 4-5) with a prewhitened QS-kernel HAC
 estimate and automatic bandwidth (Andrews and Monahan 1992), times T/(T-4).
 - **Bootstrap.** Circular block bootstrap of return pairs with fixed block length b; l =
-floor(T/b) blocks per sample; bootstrap standard error from block sums (paper p. 854). p-
-value by paper eq. 9; symmetric 95% CI by eq. 7. Final test: M = 9,999 draws, seed 20260929.
+floor(T/b) blocks per sample; bootstrap standard error from block sums (paper p. 854). p-value by paper eq. 9; symmetric 95% CI by eq. 7. Final test: M = 9,999 draws, seed 20260929.
 - **Block length (paper Algorithm 3.1).** Because the data are daily, the model fitted for calibration is the paper's daily-data suggestion, a bivariate GARCH: VAR(1) mean plus constant-correlation GARCH(1,1), with standardized residual pairs resampled. K = 5,000
 simulated datasets, M = 499 draws each. Grid b in {1, 2, 5, 10, 20, 40, 80}; if b = 80
 wins, the grid extends to 160 and 320. Calibration runs inside the single real-data run. 
 - **Size check.** Before the real run, the test is run on 500 simulated datasets with equal Sharpe ratios. It should reject about 5% of the time at alpha = 0.05. Reported whatever it shows.
-- **Cross-check** On simulated data, results are compared with the R package PeerPerformance (Ardia and Boudt), an independent implementation of the same test.
+- **Cross-check.** On simulated data, results are compared with the R package PeerPerformance (Ardia and Boudt), an independent implementation of the same test.
 - **Also reported.** The plain HAC p-value (the paper's HACPW) and the plan's secondary test 2 (Newey-West t-test on daily strategy-minus-buy-and-hold returns).
 - **Reading.** p < 0.05 and |Delta Sharpe| >= 0.10: meaningful. p< 0.05 and below 0.10: 
 trivial. Otherwise: not significant. 
