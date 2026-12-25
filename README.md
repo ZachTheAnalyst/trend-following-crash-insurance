@@ -153,6 +153,25 @@ months):
 
 **Reading:** the plan's verdict rule, based on the bootstrap-t CI, puts H1 in "Worth it, meaningful". The primary bootstrap test on the mean of d_m does not reject at alpha = 0.05 (p = 0.060). The two disagree at the margin because Delta-CE is a nonlinear function of the two means. Both are reported; neither is preferred. The estimate is close to the smallest effect the power analysis could detect (about 4 points a year), so the evidence is suggestive, not decisive. The plan's crash-dependence checks (H1 without 1929-1939, and leaving out each crash cycle) come next.
 
+### Crash dependence (plan item 11)
+
+Run 2026-12-04 with 'python -m src.crash data/raw/2026-09-28 results/crash', from commit
+3af8e41. Raw output: 'results/crash/crash_cycles.csv' and
+'results/crash/crash_dependence.csv' (commit f6b6dcf, unedited). Reproduced exactly in a second environment.
+The full-sample row equals H1 (+4.15).
+
+The code finds 16 crash cycles (falls of 20% or more in the market index) from 1929 to 2021. The 1929 cycle runs from the September 1929 peak to recovery in February 1945, an 84%
+fall. 
+
+| Run | Months | Delta-CE (% per year) | 95% CI, bootstrap-t | Bootstrap p |
+| --- | --- | --- | --- | --- |
+| Full sample (H1) | 1,182 | +4.15 | 0.65 to 8.95 | 0.060 | 
+| Without 1929-1939 | 1,050 | +1.32 | -1.16 to 3.94 | 0.316 | 
+| Without the 1929-1945 cycle | 996 | +1.33 | -1.09 to 4.23 | 0.331 | 
+| Without any one other cycle | 1,102 to 1,176 | +3.74 to +4.48 | all exclude 0 | 0.048 to 0.087 |
+
+**Reading:** about two-thirds of H1's gain comes from the 1929-1945 episode. Without it, Delta-CE is still positive (+1.3% per year) but its CI includes zero. Removing any one of the other 15 cycles barely changes the result. These are robustness checks; H1's verdict stays as reported. 
+
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
 
