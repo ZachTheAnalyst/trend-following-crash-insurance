@@ -3,6 +3,16 @@ Finance 15, 850-859, Section 3.2.2. Equation numbers refer to that paper."""
 
 import numpy as np
 
+
+from concurrent.futures import ProcessPoolExecutor
+
+
+from arch import arch_model
+
+
+GARCH_SCALE = 100.0 # GARCH fitted on percent returns for numerical stability
+
+
 def moments(ri, rn):
     """v-hat = (mean_i, mean_n, mean of r_i ^2, mean of r_n ^2)"""
     ri, rn = np.asarray(ri, dtype=float), np.asarray(rn, dtype=float)
@@ -124,3 +134,74 @@ def lw_test(ri, rn, b, M, rng, chunk=100):
     p = (np.sum(dstar >= d) + 1) / (M + 1)
     q = np.quantile(dstar, 0.95)
     return {"delta": delta, "se": se, "p": p, "ci": (delta - q * se, delta + q * se), "b": b}
+
+
+# - - - block length calibration (Algorithm 3.1) - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+
+def fit_calibration_model(x):
+    """Semi-parametic model P-hat for Algorithm 3.1: VAR(1) mean plus constant-correlation
+    GARCH(1,1) (one GARCH per series), with standardized residual pairs kept for resampling."""
+    x = np.asarray(x, dtype=float)
+    X = np.column_stack([np.ones(len(x) - 1), x[:-1]])
+    coef = np.linalg.lstsq(X, x[1:], rcond=None)[0]
+    u = x[1:] - X @ coef
+    garch, z = [], []
+    for k in range(2):
+        res = arch_model(u[:, k] * GARCH_SCALE, mean="Zero", vol="GARCH", p=1, q=1,
+                         dist="normal").fit(disp="off")
+        if res.convergence_flag != 0:
+            raise RuntimeError(f"GARCH fit for series {k} did not converge")
+        garch.append([res.params["omega"] / GARCH_SCALE ** 2, res.params["alpha[1]"],
+                      res.params["beta[1]"]])
+        z.append(res.resid / res.conditional_volatility)
+    return {"c": coef[0], "Phi": coef[1:].T, "garch": np.array(garch),
+            "z": np.column_stack(z), "x0": x[0]}
+
+
+def simulate_path(model, T, rng, burn=500):
+    """One pseudo sequence of length T from the calibration model (after a burn-in)."""
+    c, Phi, z = model["c"], model["Phi"], model["z"]
+    om, al, be = model["garch"].T
+    h = om / np.maximum(1 - al - be, 1e-6) # start at the long-run variance
+    x_prev, u_prev = np.array(model["x0"], dtype=float), np.zeros(2)
+    out = np.empty((T, 2))
+    draws = z[rng.integers(0, len(z), size=T + burn)] # resampled shock pairs 
+    for t in range(T + burn):
+        h = om + al * u_prev ** 2 + be * h 
+        u = np.sqrt(h) * draws[t]
+        x = c + Phi @ x_prev + u
+        if t >= burn:
+            out[t - burn] = x
+        x_prev, u_prev = x, u
+    return out
+
+
+def _covers(args):
+    """For one pseudo sequence: does each block length's 95% CI contain the target?"""
+    model, T, grid, M, target, seed = args
+    rng = np.random.default_rng(seed)
+    p = simulate_path(model, T, rng)
+    hits = []
+    for b in grid:
+        lo, hi = lw_test(p[:, 0], p[:, 1], b, M, rng)["ci"]
+        hits.append(lo <= target <= hi)
+    return hits
+
+
+def coverage(model, T, target, grid, K, M, seed, n_jobs=1):
+    """Estimated calibration function g-hat(b) for each b in grid (Algorithm 3.1, steps 3-4).
+    Each pseudo sequence has its own seed, so results do not depend on n_jobs."""
+    seeds = np.random.SeedSequence(seed).spawn(K)
+    tasks = [(model, T, list(grid), M, target, s) for s in seeds]
+    if n_jobs == 1:
+        rows = [_covers(t) for t in tasks]
+    else: 
+        with ProcessPoolExecutor(max_workers=n_jobs) as ex:
+            rows = list(ex.map(_covers, tasks, chunksize=max(1, K // (4 * n_jobs))))
+    return np.mean(np.array(rows, dtype=float), axis=0)
+
+
+def choose_block_length(grid, cover, level=0.95):
+    """Algorithm 3.1, step 5: b with coverage closest to the nominal level (ties: smaller b)."""
+    return grid[int(np.argmin(np.abs(np.asarray(cover) - level)))]

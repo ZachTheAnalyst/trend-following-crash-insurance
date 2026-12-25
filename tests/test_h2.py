@@ -3,7 +3,7 @@
 import numpy as np
 
 
-from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test
+from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test, choose_block_length, coverage, fit_calibration_model, simulate_path
 
 
 def _v(mu_i, sd_i, mu_n, sd_n):
@@ -108,3 +108,41 @@ def test_size_is_close_to_5_percent_when_sharpes_are_equal():
         r = rng.normal(0.05, 1.0, (2000, 2))
         rejections += lw_test(r[:, 0], r[:, 1], b=1, M=199, rng=rng)["p"] < 0.05
     assert 0.02 <= rejections / 200 <= 0.09
+
+
+def _model(om, al, be, phi=0.0, n=50_000, seed=0):
+    rng = np.random.default_rng(seed)
+    return{"c": np.array([0.0003, 0.0002]), "Phi": phi * np.eye(2),
+           "garch": np.array([[om, al, be], [om, al, be]]),
+           "z": rng.standard_normal((n, 2)), "x0": np.zeros(2)}
+
+
+def test_fit_recovers_known_garch():
+    """Simulate from known parameters, fit, and get them back."""
+    true = _model(1e-6, 0.08, 0.90, phi=0.05)
+    x = simulate_path(true, 26_000, np.random.default_rng(1))
+    est = fit_calibration_model(x)
+    assert np.allclose(est["garch"][:, 1], 0.08, atol=0.02)
+    assert np.allclose(est["garch"][:, 2], 0.90, atol=0.03)
+    assert np.allclose(np.diag(est["Phi"]), 0.05, atol=0.03)
+
+
+def test_no_garch_no_var_is_plain_resampling():
+    """alpha = beta = 0 and no VAR: returns are just the mean plus shocks of size sqrt(omega)."""
+    m = _model(1e-4, 0.0, 0.0)
+    x = simulate_path(m, 50_000, np.random.default_rng(2))
+    assert np.allclose(x.mean(axis=0), m["c"], atol=3e-4)
+    assert np.allclose(x.std(axis=0), 0.01, rtol=0.02)
+
+
+def test_choose_block_length_picks_closest_to_95():
+    assert choose_block_length([1, 2, 5], [0.90, 0.94, 0.97]) == 2 
+    assert choose_block_length([1, 2, 5], [0.93, 0.97, 0.99]) == 1 # tie: smaller b
+
+
+def test_coverage_is_reproducible_and_same_in_parallel():
+    m = _model(1e-6, 0.05, 0.90)
+    a = coverage(m, 500, 0.0, [1, 5], K=6, M=19, seed=7, n_jobs=1)
+    b = coverage(m, 500, 0.0, [1, 5], K=6, M=19, seed=7, n_jobs=2)
+    assert np.array_equal(a, b)
+    assert a.shape == (2,) and np.all((0 <= a) & (a <= 1))
