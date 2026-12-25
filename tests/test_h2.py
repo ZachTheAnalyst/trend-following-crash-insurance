@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from src.h2 import moments, sharpe_diff, sharpe_grad
+
+from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad
 
 
 def _v(mu_i, sd_i, mu_n, sd_n):
@@ -33,3 +34,37 @@ def test_gradient_matches_finite_differences():
         dn[k] -=h
         numeric = (sharpe_diff(up) - sharpe_diff(dn)) / (2 * h)
         assert abs(g[k] - numeric) < 1e-4 * max(1.0, abs(g[k]))
+
+
+def test_qs_kernel_values():
+    assert qs_kernel([0.0])[0] == 1.0
+    assert abs(qs_kernel([1.0])[0] - 0.137861) < 1e-5
+    assert np.allclose(qs_kernel([0.7]), qs_kernel([-0.7]))
+
+
+def test_hac_on_independent_data_is_the_covariance():
+    rng = np.random.default_rng(0)
+    p = hac_prewhitened_qs(rng.normal(size=(100_000, 2)))
+    assert np.allclose(p, np.eye(2), atol=0.03)
+
+
+def test_hac_on_ar1_matches_the_known_long_run_variance():
+    """AR(1) with rho = 0.5 and unit shocks: long-run variance = 1 / (1 - 0.5)^2 = 4."""
+    rng = np.random.default_rng(1)
+    e = rng.normal(size=200_000)
+    y = np.zeros_like(e)
+    for t in range(1, len(e)):
+        y[t] = 0.5 * y[t - 1] + e[t]
+    P = hac_prewhitened_qs((y - y.mean())[:, None])
+    assert abs(P[0, 0] - 4.0) < 0.12
+
+
+def test_se_matches_the_iid_normal_formula():
+    """Independent normal returns: Var(Delta-hat) = (2 + 0.5 * (SR_i^2 + SR_n^2)) / T
+    (Memmel 2003 with zero correlation). HAC must agree when that formula is valid."""
+    rng = np.random.default_rng(0)
+    T = 100_000
+    ri = rng.normal(0.05, 1.0, T)
+    rn = rng.normal(0.05, 1.0, T)
+    expected = np.sqrt((2 + 0.5 * (0.05 ** 2 + 0.05 ** 2)) / T)
+    assert abs(se_sharpe_diff(ri, rn) / expected -1) < 0.03
