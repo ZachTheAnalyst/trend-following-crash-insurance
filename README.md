@@ -102,6 +102,24 @@ Recovery: the first close at or above the old peak. A deeper second drop before 
 - **Test.** The same H1 code, seed and 10,000 draws on the remaining months, joined end to end. 
 - **Reporting.** Delta-CE, both 95% CIs and the bootstrap p-value for each run, next to H1. These are robustness checks; H1's verdict stays as reported.
 
+H2 Sharpe test (Ledoit and Wolf 2008, Journal of Empirical Finance 15, 850-859), logged 2026-12-25, before any H2 code or result. The method follows the paper's Section 3.2.2 exactly; the choices below are the ones the paper leaves open. 
+
+- **Data.** Daily strategy and buy-and-hold net returns from H1, in excess of the daily T-bill rate, 1927-06-30 to 2025-12-31. Sharpe ratios annualized by sqrt(252).
+- **Standard error.** Delta method (paper eq. 4-5) with a prewhitened QS-kernel HAC
+estimate and automatic bandwidth (Andrews and Monahan 1992), times T/(T-4).
+- **Bootstrap.** Circular block bootstrap of return pairs with fixed block length b; l =
+floor(T/b) blocks per sample; bootstrap standard error from block sums (paper p. 854). p-
+value by paper eq. 9; symmetric 95% CI by eq. 7. Final test: M = 9,999 draws, seed 20260929.
+- **Block length (paper Algorithm 3.1).** Because the data are daily, the model fitted for calibration is the paper's daily-data suggestion, a bivariate GARCH: VAR(1) mean plus constant-correlation GARCH(1,1), with standardized residual pairs resampled. K = 5,000
+simulated datasets, M = 499 draws each. Grid b in {1, 2, 5, 10, 20, 40, 80}; if b = 80
+wins, the grid extends to 160 and 320. Calibration runs inside the single real-data run. 
+- **Size check.** Before the real run, the test is run on 500 simulated datasets with equal Sharpe ratios. It should reject about 5% of the time at alpha = 0.05. Reported whatever it shows.
+- **Cross-check** On simulated data, results are compared with the R package PeerPerformance (Ardia and Boudt), an independent implementation of the same test.
+- **Also reported.** The plain HAC p-value (the paper's HACPW) and the plan's secondary test 2 (Newey-West t-test on daily strategy-minus-buy-and-hold returns).
+- **Reading.** p < 0.05 and |Delta Sharpe| >= 0.10: meaningful. p< 0.05 and below 0.10: 
+trivial. Otherwise: not significant. 
+- **Known limits.** The GARCH calibration model cannot copy a strategy that is often in cash; a century of returns is not stationary. Both will be stated in the paper. 
+
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
 Run the data checks with `python -m src.validate_data data/raw/2026-09-28`.
