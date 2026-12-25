@@ -3,7 +3,7 @@
 import numpy as np
 
 
-from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad
+from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test
 
 
 def _v(mu_i, sd_i, mu_n, sd_n):
@@ -68,3 +68,43 @@ def test_se_matches_the_iid_normal_formula():
     rn = rng.normal(0.05, 1.0, T)
     expected = np.sqrt((2 + 0.5 * (0.05 ** 2 + 0.05 ** 2)) / T)
     assert abs(se_sharpe_diff(ri, rn) / expected -1) < 0.03
+
+
+def test_block_sums_wrap_around():
+    """Blocks of 2 from [1, 2, 3, 4]: 1+2, 2+3, 3+4, 4+1 (wraps)."""
+    z = np.array([[1.0], [2.0], [3.0], [4.0]])
+    assert block_sum(z, 2).ravel().tolist() == [3.0, 5.0, 7.0, 5.0]
+
+
+def test_b1_bootstrap_se_is_the_iid_formula():
+    """Paper footnote 9: with b = 1, Psi * is the sample covariance of the data."""
+    rng = np.random.default_rng(0)
+    r = rng.normal(size=(300, 2))
+    z = np.column_stack([r[:, 0], r[:, 1], r[:, 0] ** 2, r[:, 1] ** 2])
+    d, s = boot_stats(block_sum(z, 1), np.arange(300)[None, :], 1)
+    v = moments(r[:, 0], r[:, 1])
+    g = sharpe_grad(v)
+    C = np.cov(z.T, bias=True)
+    assert np.isclose(d[0], sharpe_diff(v))
+    assert np.isclose(s[0], np.sqrt(g @ C @ g / 300))
+
+
+def test_clear_difference_is_detected_and_ci_is_symmetric():
+    rng = np.random.default_rng(1)
+    ri = rng.normal(0.15, 1.0, 5000)
+    rn = rng.normal(0.0, 1.0, 5000)
+    out = lw_test(ri, rn, b=5, M=499, rng=rng)
+    lo, hi = out["ci"]
+    assert out["p"] < 0.01
+    assert lo > 0
+    assert np.isclose(out["delta"] - lo, hi - out["delta"])
+
+
+def test_size_is_close_to_5_percent_when_sharpes_are_equal():
+    """200 datasets with truly equal sharpes: the test should reject about 5% of the time."""
+    rng = np.random.default_rng(2)
+    rejections = 0
+    for _ in range(200):
+        r = rng.normal(0.05, 1.0, (2000, 2))
+        rejections += lw_test(r[:, 0], r[:, 1], b=1, M=199, rng=rng)["p"] < 0.05
+    assert 0.02 <= rejections / 200 <= 0.09

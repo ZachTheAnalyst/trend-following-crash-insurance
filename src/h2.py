@@ -82,3 +82,45 @@ def se_sharpe_diff(ri, rn):
     y = np.column_stack([ri-v[0], rn - v[1], ri ** 2 - v[2], rn ** 2 - v[3]])
     g = sharpe_grad(v)
     return float(np.sqrt(g @ hac_prewhitened_qs(y) @ g / len(ri)))
+
+
+def block_sum(z, b):
+    """Sum of every circular block of length b, one row per starting day."""
+    z = np.asarray(z, dtype=float)
+    T = len(z)
+    zz = np.concatenate([z, z[: b - 1]]) # wrap around 
+    c = np.concatenate([np.zeros((1, z.shape[1])), np.cumsum(zz, axis=0)])
+    return c[b : b +T] - c[:T]
+
+
+def boot_stats(BS, starts, b):
+    """Delta* and s(Delta*) for each row of block starts (paper p. 854 and eq. 8)
+    BS: block sums of (r_i, r_n, r_i^2, r_n^2); starts: m x l array of start days."""
+    S = BS[starts]
+    l = starts.shape[1]
+    v = S.sum(axis=1) / (l * b)
+    Z = (S - b * v[:, None, :]) / np.sqrt(b)
+    Psi = np.einsum("mli,mlj->mij", Z, Z) / l
+    g = sharpe_grad(v.T).T
+    se = np.sqrt(np.einsum("mi,mij,mj->m", g, Psi, g) / (l*b))
+    return sharpe_diff(v.T), se
+
+
+def lw_test(ri, rn, b, M, rng, chunk=100):
+    """Studentized circular block bootstrap test of equal Sharpe ratios.
+    p-value by eq. (9), symmetric 95% CI by eq. (7). Per-period units."""
+    ri, rn = np.asarray(ri, dtype=float), np.asarray(rn, dtype=float)
+    T = len(ri)
+    delta = sharpe_diff(moments(ri, rn))
+    se = se_sharpe_diff(ri, rn)
+    d = abs(delta) / se
+    BS = block_sum(np.column_stack([ri, rn, ri ** 2, rn ** 2]), b)
+    l = T // b
+    dstar = np.empty(M)
+    for s in range(0, M, chunk):
+        m = min(chunk, M - s)
+        dd, ss = boot_stats(BS, rng.integers(0, T, size=(m, l)), b)
+        dstar[s : s + m] = np.abs(dd - delta) / ss
+    p = (np.sum(dstar >= d) + 1) / (M + 1)
+    q = np.quantile(dstar, 0.95)
+    return {"delta": delta, "se": se, "p": p, "ci": (delta - q * se, delta + q * se), "b": b}
