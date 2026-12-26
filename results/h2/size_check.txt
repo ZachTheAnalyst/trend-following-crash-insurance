@@ -1,0 +1,4 @@
+block length   1: rejection rate 0.048
+block length   5: rejection rate 0.052
+block length  20: rejection rate 0.044
+block length  80: rejection rate 0.036
