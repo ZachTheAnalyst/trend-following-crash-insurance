@@ -113,6 +113,11 @@ floor(T/b) blocks per sample; bootstrap standard error from block sums (paper p.
 simulated datasets, M = 499 draws each. Grid b in {1, 2, 5, 10, 20, 40, 80}; if b = 80
 wins, the grid extends to 160 and 320. Calibration runs inside the single real-data run. 
 - **Size check.** Before the real run, the test is run on 500 simulated datasets with equal Sharpe ratios. It should reject about 5% of the time at alpha = 0.05. Reported whatever it shows.
+- **Size check design (logged 2026-12-25, before it was run).** Fake data only: two 
+series with identical GARCH(1,1) dynamics (alpha 0.08, beta 0.90, daily volatility 1%),
+correlation 0.9 between their shocks, the first scaled to 60% volatility so the Sharpe
+ratios are exactly equal but the volatilities differ. T = 26,000 days, 500 datasets, M = 
+499 draws, block lengths {1, 5, 20, 80}, seed 20260929. Reported as the rejection rate at alpha = 0.05 for each block length.
 - **Cross-check.** On simulated data, results are compared with the R package PeerPerformance (Ardia and Boudt), an independent implementation of the same test.
 - **Also reported.** The plain HAC p-value (the paper's HACPW) and the plan's secondary test 2 (Newey-West t-test on daily strategy-minus-buy-and-hold returns).
 - **Reading.** p < 0.05 and |Delta Sharpe| >= 0.10: meaningful. p< 0.05 and below 0.10: 

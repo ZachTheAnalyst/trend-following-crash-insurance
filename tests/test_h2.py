@@ -6,6 +6,9 @@ import numpy as np
 from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test, choose_block_length, coverage, fit_calibration_model, simulate_path
 
 
+from src.h2_size import _one, size_model
+
+
 def _v(mu_i, sd_i, mu_n, sd_n):
     # mean of squares = variance + mean squared 
     return np.array([mu_i, mu_n, sd_i ** 2 + mu_i ** 2, sd_n ** 2 + mu_n ** 2])
@@ -146,3 +149,16 @@ def test_coverage_is_reproducible_and_same_in_parallel():
     b = coverage(m, 500, 0.0, [1, 5], K=6, M=19, seed=7, n_jobs=2)
     assert np.array_equal(a, b)
     assert a.shape == (2,) and np.all((0 <= a) & (a <= 1))
+
+
+def test_size_model_has_equal_sharpes_and_correlated_shocks():
+    m = size_model()
+    assert np.allclose(m["garch"][0], m["garch"][1])
+    assert np.allclose(m["c"][0], m["c"][1])
+    assert abs(np.corrcoef(m["z"].T)[0, 1] - 0.9) < 0.01
+
+
+def test_size_one_dataset_returns_one_answer_per_block_length():
+    m = size_model(n=2_000)
+    out = _one((m, 400, [1, 5], 19, np.random.SeedSequence(1), 0.6))
+    assert len(out) == 2 and all(isinstance(x, (bool, np.bool_)) for x in out)
