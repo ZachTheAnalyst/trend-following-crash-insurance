@@ -119,6 +119,12 @@ correlation 0.9 between their shocks, the first scaled to 60% volatility so the 
 ratios are exactly equal but the volatilities differ. T = 26,000 days, 500 datasets, M = 
 499 draws, block lengths {1, 5, 20, 80}, seed 20260929. Reported as the rejection rate at alpha = 0.05 for each block length.
 - **Cross-check.** On simulated data, results are compared with the R package PeerPerformance (Ardia and Boudt), an independent implementation of the same test.
+- **PeerPerformance differs from the paper (logged 2026-12-25, from reading its source).**
+Its HAC standard error uses a Parzen kernel without prewhitening, bandwidth 
+2.6614 (alpha-hat T)^0.2, and inside its bootstrap test the standard error of the observed difference is block-based. The paper uses a prewhitened QS kernel and the HAC estimate.
+This project follows the paper. The cross-check therefore expects an exact match only for Delta and the plain (non-HAC) standard error, and close agreement for the HAC standard error and the bootstrap p-value.
+- **Extra check on the real data (logged 2026-12-25, before the H2 run).** The asymptotic
+HAC p-value computed PeerPerformance's way (Parzen, no prewhitening) is reported next to the paper's. It is a check only; the reading uses the paper's bootstrap p-value.
 - **Also reported.** The plain HAC p-value (the paper's HACPW) and the plan's secondary test 2 (Newey-West t-test on daily strategy-minus-buy-and-hold returns).
 - **Reading.** p < 0.05 and |Delta Sharpe| >= 0.10: meaningful. p< 0.05 and below 0.10: 
 trivial. Otherwise: not significant. 

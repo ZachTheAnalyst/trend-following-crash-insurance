@@ -205,3 +205,42 @@ def coverage(model, T, target, grid, K, M, seed, n_jobs=1):
 def choose_block_length(grid, cover, level=0.95):
     """Algorithm 3.1, step 5: b with coverage closest to the nominal level (ties: smaller b)."""
     return grid[int(np.argmin(np.abs(np.asarray(cover) - level)))]
+
+
+# - - - PeerPerformance's HAC variant (extra check only; the paper's method is above) - - - 
+
+
+def parzen_kernel(x):
+    """Parzen kernel, as used by PeerPerformance (Ardia and Boudt)."""
+    a = np.abs(np.asarray(x, dtype=float))
+    return np.where(a <= 0.5, 1 - 6 * a ** 2 + 6 * a **3,
+                    np.where(a <= 1, 2 * (1-a) ** 3, 0.0))
+
+
+def se_sharpe_diff_parzen(ri, rn):
+    """s(Delta-hat) the way PeerPerformance 2.4.1 computes it: Parzen kernel without 
+    prewhitening, bandwidth 2.6614 (alpha-hat T)^0.2 from AR(1) fits with intercept,
+    times T/(T-4). Reported as a check only."""
+    ri, rn = np.asarray(ri, dtype=float), np.asarray(rn, dtype=float)
+    T = len(ri)
+    v = moments(ri, rn)
+    V = np.column_stack([ri - v[0], rn - v[1], ri ** 2 - v[2], rn ** 2 - v[3]])
+    num = den = 0.0
+    for k in range(4):
+        x = V[:, k] - V[:, k].mean()
+        X = np.column_stack([np.ones(T - 1), x[:-1]])
+        coef = np.linalg.lstsq(X, x[1:], rcond=None)[0]
+        s2 = np.mean((x[1:] - X @ coef) ** 2)
+        rho = coef[1]
+        num += 4 * rho ** 2 * s2 ** 2 / (1 - rho) ** 8
+        den += s2 ** 2 / (1 - rho) ** 4
+    S = 2.6614 * (num / den * T) ** 0.2
+    G = _autocov_all(V)
+    Psi = G[0].copy()
+    j = 1
+    while j < S:
+        Psi += parzen_kernel(j / S) * (G[j] + G[j].T)
+        j += 1
+    Psi *= T / (T-4)
+    g = sharpe_grad(v)
+    return float(np.sqrt(g @ Psi @ g/T)) 

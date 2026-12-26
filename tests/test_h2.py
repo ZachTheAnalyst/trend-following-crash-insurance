@@ -3,7 +3,7 @@
 import numpy as np
 
 
-from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test, choose_block_length, coverage, fit_calibration_model, simulate_path
+from src.h2 import hac_prewhitened_qs, moments, qs_kernel, se_sharpe_diff, sharpe_diff, sharpe_grad, block_sum, boot_stats, lw_test, choose_block_length, coverage, fit_calibration_model, simulate_path, parzen_kernel, se_sharpe_diff_parzen
 
 
 from src.h2_size import _one, size_model
@@ -162,3 +162,15 @@ def test_size_one_dataset_returns_one_answer_per_block_length():
     m = size_model(n=2_000)
     out = _one((m, 400, [1, 5], 19, np.random.SeedSequence(1), 0.6))
     assert len(out) == 2 and all(isinstance(x, (bool, np.bool_)) for x in out)
+
+
+def test_parzen_kernel_values():
+    assert np.allclose(parzen_kernel([0.0, 0.25, 0.5, 0.75, 1.0, 1.5]),
+                       [1.0, 0.71875, 0.25, 0.03125, 0.0, 0.0])
+
+
+def test_parzen_and_qs_agree_on_independent_data():
+    rng = np.random.default_rng(0)
+    r = rng.normal(0.05, 1.0, (50_000, 2))
+    ratio = se_sharpe_diff_parzen(r[:, 0], r[:, 1]) / se_sharpe_diff(r[:, 0], r[:, 1])
+    assert abs(ratio - 1) < 0.02
