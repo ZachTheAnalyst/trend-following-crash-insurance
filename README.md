@@ -127,7 +127,11 @@ This project follows the paper. The cross-check therefore expects an exact match
 HAC p-value computed PeerPerformance's way (Parzen, no prewhitening) is reported next to the paper's. It is a check only; the reading uses the paper's bootstrap p-value.
 - **Also reported.** The plain HAC p-value (the paper's HACPW) and the plan's secondary test 2 (Newey-West t-test on daily strategy-minus-buy-and-hold returns).
 - **Reading.** p < 0.05 and |Delta Sharpe| >= 0.10: meaningful. p< 0.05 and below 0.10: 
-trivial. Otherwise: not significant. 
+trivial. Otherwise: not significant.
+- **Run.** 'python -m src.h2_run data/raw/2026-09-28 results/h2 --confirm-unblind',
+once, from a clean pushed commit. It uses every CPU core; results do not depend on the
+number of cores. If the grid extends, the 160 and 320 block lengths reuse the same 5,000
+simulated datasets. 
 - **Known limits.** The GARCH calibration model cannot copy a strategy that is often in cash; a century of returns is not stationary. Both will be stated in the paper. 
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
