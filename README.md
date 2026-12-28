@@ -251,9 +251,7 @@ in {0.03, 0.06, 0.10, 0.15, 0.20}, beta in {0.75, 0.80, 0.85, 0.90, 0.94}, alpha
 beta < 1 and the highest log-likelihood; if none qualifies, the run stops. The best fits
 for the strategy sit at alpha + beta close to 1, which the paper will state. 
 
-**Rerun:** the same script with the fix, into 'results/h2_corrected/'. The original run
-(commit cb6ce51) stays as the registered result; both are reported side by side. Nothing
-else changes: grid, K, M, seed, and the reading rule are the same.
+**Update, same day, before any rerun: fix dropped.** The fix was tried on the real data in a copy of the code. For the strategy, the converged fits from the starting values the rule allows sit at alpha + beta = 1 to within rounding (the best, log-likelihood -15,999, has alpha 0.153 and beta 0.847). Two more report success without moving from their starting values. The only clearly stationary fit (log-likelihood -16,023, alpha + beta = 0.99986) implies a long-run volatility of about 22% a year, against the strategy's 11%. The original fit matched it (10.7%). A GARCH(1,1) fitted by maximum likelihood is therefore not a usable calibration model for a strategy that is often in cash, and the fix would replace a mis-fitted model with a worse one. There is no rerun and no `results/h2_corrected/`. The registered H2 result stands, and the block-length table above is the robustness check. Choosing a different volatility model now would be a new method picked after seeing the data, so none is adopted. The paper will state this as a limitation.
 
 ### 2026-09-28: Replication check 1 not met
 **Plan:** daily industry returns compounded over a calendar year match French's annual industry file to within 0.1% per year.
