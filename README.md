@@ -204,8 +204,56 @@ fall.
 
 **Reading:** about two-thirds of H1's gain comes from the 1929-1945 episode. Without it, Delta-CE is still positive (+1.3% per year) but its CI includes zero. Removing any one of the other 15 cycles barely changes the result. These are robustness checks; H1's verdict stays as reported. 
 
+## H2 result
+
+Run 2026-12-26 with 'python -m src.h2_run data/raw/2026-09-28 results/h2 --confirm-unblind', 
+from commit 54fcb7a. Raw output: 'results/h2/h2_primary.json' and 
+'h2_calibration.csv' (commit cb6ce51, unedited). 23.4 minutes on 20 cores. The Sharpe
+ratios, the difference and the HAC p-values were reproduced exactly in a second
+environment.
+
+50/200 strategy vs buy-and-hold, daily excess returns, 1927-06-30 to 2025-12-31 (25,853 days):
+
+| Measure | Value |
+| --- | --- | 
+| Sharpe ratio, strategy | 0.586 |
+| Sharpe ratio, buy-and-hold | 0.521 |
+| Difference (per year) | +0.065 |
+| 95% CI | -0.088 to +0.218 |
+| Bootstrap p (Ledoit-Wolf) | 0.397 |
+| Block length (calibrated) | 320 |
+| HAC p (paper's QS) / Parzen check | 0.374 / 0.379 |
+| Reading | Not significant |
+| Mean excess return, strategy minus buy-and-hold | -2.64 points per year (Newey-West t = -2.11, p = 0.035) |
+
+**Reading:** the two Sharpe ratios cannot be told apart. The strategy earns about 2.6
+points a year less than buy-and-hold, and that gap is significant, but its volatility is 
+lower by about the same proportion. 
+
+**Calibration:** coverage never reached the 95% target (77% at b = 1 rising to 87% at b = 
+320), so the grid extended to 160 and 320 as logged and b = 320 was chosen. See Deviations
+(2026-12-28).
+ 
+
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
+
+###  2026-12-28: H2 calibration bug (found after the H2 run)
+**Found:** in the H2 run the strategy's GARCH fit stopped after 5 optimizer steps at alpha 0.20, beta 0.78, log-likelihood -17,165, while reporting success. Other starting values reach -16,023 or higher. The buy-and-hold fit was unaffected. This likely explains part of the low calibration coverage. It is a bug in the code, not a change of method. 
+
+**Robustness already checked (exploratory):** the final test at every block length in the 
+grid gives p = 0.373 (b = 1), 0.374 (2), 0.382 (5), 0.370 (10), 0.369 (20), 0.383 (40), 
+0.392 (80), 0.392 (160), 0.397 (320). The reading does not depend on b. 
+
+**Fix, logged before rerunning:** each GARCH is fitted from 25 fixed starting values (alpha
+in {0.03, 0.06, 0.10, 0.15, 0.20}, beta in {0.75, 0.80, 0.85, 0.90, 0.94}, alpha + beta <
+0.995, omega set from the sample variance). The fit kept is the converged one with alpha +
+beta < 1 and the highest log-likelihood; if none qualifies, the run stops. The best fits
+for the strategy sit at alpha + beta close to 1, which the paper will state. 
+
+**Rerun:** the same script with the fix, into 'results/h2_corrected/'. The original run
+(commit cb6ce51) stays as the registered result; both are reported side by side. Nothing
+else changes: grid, K, M, seed, and the reading rule are the same.
 
 ### 2026-09-28: Replication check 1 not met
 **Plan:** daily industry returns compounded over a calendar year match French's annual industry file to within 0.1% per year.
