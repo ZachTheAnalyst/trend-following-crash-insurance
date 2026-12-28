@@ -132,7 +132,30 @@ trivial. Otherwise: not significant.
 once, from a clean pushed commit. It uses every CPU core; results do not depend on the
 number of cores. If the grid extends, the 160 and 320 block lengths reuse the same 5,000
 simulated datasets. 
-- **Known limits.** The GARCH calibration model cannot copy a strategy that is often in cash; a century of returns is not stationary. Both will be stated in the paper. 
+- **Known limits.** The GARCH calibration model cannot copy a strategy that is often in cash; a century of returns is not stationary. Both will be stated in the paper.
+
+H3 factor alphas (plan secondary test 3), logged 2026-12-28, before any H3
+code or result.
+
+- **Data.** The same daily strategy and buy-and-hold excess returns as H2 (1927-06-30 to
+2025-12-31). Factors from the French files in 'data/raw/2026-09-28/', in decimals.
+- **Models.** FF3 + UMD (Mkt-RF, SMB, HML, Mom), full sample. FF5 + UMD (Mkt-RF, SMB, HML,
+RMW, CMA from the five-factor file, plus Mom), from 1963-07-01. CAPM (Mkt-RF only), full
+sample, is also reported, because the plan says alpha depends on the factor model and
+several are reported.
+- **Missing factor days.** Every sample day has factor data (25,853 of 25,853; 15,731 of
+15,731 from 1963). The code stops if any day is missing. 
+- **Test.** OLS with a constant. Newey-West (Bartlett) standard errors, lag floor
+(4(T/100)^(2/9)) with T days, as in secondary test 2, no small-sample correction. Two-sided
+normal p-value, alpha = 0.05, for each model separately. No multiple-testing adjustment
+(the plan specifies none for H3).
+- **Reported.** Alpha in percent per year (daily alpha x 252 x 100) with a 95% CI 
+(alpha +/- 1.96 se), its t and p, every loading with its t, and R-squared. Buy-and-hold's alphas
+are reported next to the strategy's as context; they are not tests.
+- **Reading.** For each model: p < 0.05 is "significant", otherwise "not significant". If
+the models disagree, both are reported and neither is preferred.
+- **Run.** 'python -m src.h3 data/raw/2026-09-28 results/h3 --confirm-unblind', once, from
+a clean pushed commit. It takes seconds.
 
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
