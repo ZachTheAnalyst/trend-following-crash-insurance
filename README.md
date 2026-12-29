@@ -256,7 +256,31 @@ lower by about the same proportion.
 **Calibration:** coverage never reached the 95% target (77% at b = 1 rising to 87% at b = 
 320), so the grid extended to 160 and 320 as logged and b = 320 was chosen. See Deviations
 (2026-12-28).
- 
+
+## H3 result
+
+Run 2026-12-28 with 'python -m src.h3 data/raw/2026-09-28 results/h3 --confirm-unblind', 
+from commit c1997dc (committed before the run, pushed after it). Raw output: 'results/h3/h3_primary.json' (commit a942734, unedited).
+Reproduced exactly in a second environment.
+
+Alpha of the 50/200 strategy, daily excess returns, Newey-West errors (percent per year):
+
+| Model | Period | Alpha | 95% CI | p | Market beta | Momentum loading (t) | R-squared | Reading |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CAPM | 1927-2025 | +2.59 | 1.05 to 4.12 | 0.001 | 0.48 | - | 0.59 | Significant | 
+| FF3 + UMD | 1927-2025 | +0.14 | -1.26 to 1.53 | 0.849 | 0.51 | 0.27 (19.1) | 0.70 | Not significant | 
+| FF5 + UMD | 1963-2025 | -1.57 | -3.23 to 0.08 | 0.062 | 0.56 | 0.24 (15.9) | 0.73 | Not significant | 
+
+Buy-and-hold, for context (not tests): CAPM +1.48 (p = 0.002), FF3 + UMD +0.94 (p = 0.016),
+FF5 + UMD -0.74 (p = 0.092). Its market beta is about 1 and it loads positively on SMB
+(0.22 to 0.25), because equal-weighting the industries tilts it toward smaller ones.
+
+**Reading:** The models disagree, so all three are reported and none is preferred, as logged.
+Against the market alone the strategy has a significant alpha of 2.6% a year with a
+beta of 0.48. Once size, value and momentum are added the alpha is indistinguishable from
+zero: the strategy loads strongly on momentum (t = 19), so most of its return beyond the
+market is a momentum exposure rather than new return. From 1963 the five-factor alpha is
+negative, but not significant at 5%.
 
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
