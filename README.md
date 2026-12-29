@@ -157,6 +157,64 @@ the models disagree, both are reported and neither is preferred.
 - **Run.** 'python -m src.h3 data/raw/2026-09-28 results/h3 --confirm-unblind', once, from
 a clean pushed commit. It takes seconds.
 
+H4 tail protection (plan secondary test 5), logged 2026-12-28, before any H4 
+code or result. 
+
+- **Data.** Monthly net returns of the 50/200 strategy and buy-and-hold, built
+exactly as in H1 (calendar months, 1927-07 to 2025-12, 1,182 months). Total 
+returns, not excess returns. 
+- **CVaR.** The 5% CVaR is the average of the worst 5% of returns, reported as a 
+positive loss in percent. 5% of 1,182 months is 59.1, so the Acerbi and Tasche
+(2002) estimator is used: the worst 59 months plus 0.1 times the 60th, divided 
+by 59.1.
+- **Hypothesis.** D = CVaR(buy-and-hold) - CVaR(strategy). H0: D = 0. H1: D > 0,
+the strategy's tail loss is smaller. One-sided, alpha = 0.05, as registered.
+- **Test.** Paired stationary block bootstrap of months (Politis and Romano 1994),
+10,000 draws. p = (1 + number of draws with D* - D >= D) / (draws + 1).
+One-sided 95% lower bound: D minus the 95th percentile of D* - D.
+- **Block length.** Politis-White (with the Patton-Politis-White correction) on
+the absolute monthly returns of each series, the larger of the two. Absolute
+returns, because tail losses cluster with volatility even when returns are not 
+autocorrelated.
+- **Why not studentized.** While the test was designed on made-up data 
+(size check below), a studentized version, with a Newey-West standard error from the
+CVaR influence function (Chen 2008), rejected 7-8% of the time under a true
+null, against about 6% for the plain version. Standard errors of tail measures
+are noisy, which makes studentizing them unreliable here. The plain version is
+used; the normal test on D / se is reported as a check only. 
+- **Also reported.** The same test with fixed mean block lengths
+of 12 and 60 months (about 252 and 1,260 days, as in the power analysis),
+and whether p clears the t > 3.0 hurdle of Harvey, Liu and
+Zhu (2016), one-sided p < 0.00135.
+- **Daily measures (reported, not tested).** On daily net returns: 5% CVaR
+(with the same one-sided bootstrap p as a check), maximum drawdown, CAGR, Sortino and
+Calmar, for the strategy, buy-and-hold and their difference, with 95% percentile
+CIs from a paired stationary bootstrap of days (10,000 draws, block length by 
+the same rule on daily absolute returns). Sortino: mean daily excess return over
+the root mean square of negative excess returns, times sqrt(252). Calmar: CAGR
+over the absolute maximum drawdown, full sample. CAGR uses calendar years (days
+from first to last date / 365.25).
+- **Crash cycles.** The 16 cycles from the crash-dependence check. For each:
+strategy and buy-and-hold returns in the decline (after the peak through the 
+trough), the recovery (after the trough through the recovery, or 2025-12-31 if
+open) and the whole cycle. Each cycle is a single episode, so it gets no CI; the 
+mean strategy-minus-buy-and-hold difference across cycles, per phase, gets a 95%
+CI from resampling the cycles (10,000 draws).
+- **Seeds.** Five independent streams from seed 20260929: monthly test, the two
+fixed-block tests, daily measures, crash cycles.
+- **Size check (made-up data only).** 1,000 datasets of 1,182 months: two series
+sharing one GARCH(1, 1) volatility (alpha 0.10, beta 0.85, monthly volatility 5%),
+t(5) shocks, correlation 0.77 (about the strategy's correlation with the market in H3),
+so their true CVaRs are equal. 999 draws each, seed 20260929.
+Trial in a second environment: 6.2% rejections (Politis-White), 5.6% (12
+months), 7.4% (60 months). Rerun with 'python -m src.h4_size' and reported 
+whatever it shows.
+- **Reading.** p < 0.05: "significant" (the strategy's tail loss is smaller).
+Otherwise "not significant".
+- **Run.** 'python -m src.h4 data/raw/2026-09-28 results/h4 --confirm-unblind',
+once, from a clean pushed commit. It takes under a minute. 
+
+
 Run the power analysis with `python -m src.power_run data/raw/2026-09-28 results/power`.
 
 Run the data checks with `python -m src.validate_data data/raw/2026-09-28`.
