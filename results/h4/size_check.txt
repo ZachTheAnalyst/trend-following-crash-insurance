@@ -1,0 +1,1 @@
+{'politis_white': np.float64(0.062), 'fixed_12': np.float64(0.056), 'fixed_60': np.float64(0.074)}
