@@ -222,14 +222,14 @@ same daily excess returns as H2. Split at 1993-01, as registered: pre = 1927-07 
 (786 months), post = 1993-01 to 2025-12 (396 months).
 - **Interaction regression.** d_m = a + b D_post + e, with d_m the monthly CRRA utility 
 difference (gamma = 5) from H1 and D_post = 1 from 1993-01. OLS, Newey-West (Bartlett) 
-standard erros, lag floora(4 (M/100)^(2/9)) = 6 with M = 1,182 months. H0: b = 0, two-sided
+standard errors, lag floora(4 (M/100)^(2/9)) = 6 with M = 1,182 months. H0: b = 0, two-sided
 normal p-value.
 - **Bootstrap of Delta-CE post minus pre.** D = Delta-CE(post) - Delta-CE(pre), each
 computed as in H1. Each period is resampled on its own (paired stationary bootstrap,
-Politis-White block length on that period's d_m), so no month moves across the split .
+Politis-White block length on that period's d_m), so no month moves across the split.
 Studentized as in H1: t = D / se, with se = sqrt(se_pre^2 + se_post^2) from the delta-
 method Newey-West standard errors; t* = (D* - D) / se*. Two-sided p = (1 + number of draws
-with |t*| <= |t|) / (draws + 1); bootstrap-t 95% CI, percentile CI as a check. 10,000
+with |t*| >= |t|) / (draws + 1); bootstrap-t 95% CI, percentile CI as a check. 10,000
 draws, two independent streams from seed 20260929.
 - **Subperiod Sharpe ratios.** Strategy and buy-and-hold, daily excess returns annualized
 by sqrt(252), before and after 1993-01-01, with the asymptotic HAC p-value of the 
@@ -243,13 +243,13 @@ on, saved for the figure.
 buy-and-hold with GARCH(1,1) volatility (alpha 0.10, beta 0.85, monthly volatility 5%) and t(5)
 shocks; the strategy holds it when the last 10 months' return is positive, earns 0.3% a
 month otherwise and pays 0.05% per switch. The true change is 0. 499 draws each, seed
-20260929. Trial in a second envonment: 6.4% rejections (regression), 5.2% (bootstrap).
+20260929. Trial in a second environment: 6.4% rejections (regression), 5.2% (bootstrap).
 Rerun with 'python -m src.h5_size' and reported whatever it shows.
-- **Moved to H6** The out-of-sample and rolling selection in Table 7 (best of the 90 rules
+- **Moved to H6.** The out-of-sample and rolling selection in Table 7 (best of the 90 rules
 on 1926-1992, applied to 1993-2025; re-picked each January) need every rule's monthly
-returns, which the H6 code builds. They are with H6, not here, and reported in Table 7
+returns, which the H6 code builds. They are run with H6, not here, and reported in Table 7
 as planned. 
-- **Run.** 'python -m src.h5 data/raw/2026-09-29 results/h5 --confirm-unblind', once, from
+- **Run.** 'python -m src.h5 data/raw/2026-09-28 results/h5 --confirm-unblind', once, from
 a clean pushed commit. It takes under a minute. 
 
 
