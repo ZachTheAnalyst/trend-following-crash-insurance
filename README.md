@@ -340,6 +340,59 @@ zero: the strategy loads strongly on momentum (t = 19), so most of its return be
 market is a momentum exposure rather than new return. From 1963 the five-factor alpha is
 negative, but not significant at 5%.
 
+## H4 result
+
+Run 2026-12-29 with 'python -m src.h4 data/raw/2026-09-28 results/h4 --confirm-unblind',
+from commit f544564 (code from 286a60a). Raw output: 'results/h4/h4_primary.json' and 
+'h4_crash_cycles.csv' (commit fe3faf3, unedited). Reproduced exactly in a second environment.
+Size check (commit f544564): 6.2% (Politis-White), 5.6% (12 months) and 7.4%
+(60 months) rejections at a nominal 5%, the same as the logged trial.
+
+Monthly 5% CVaR, 1927-07 to 2025-12 (1,182 months), as a loss in percent: 
+
+| Measure | Value |
+| --- | --- |
+| CVaR, strategy | 7.39 | 
+| CVaR, buy-and-hold | 12.77 | 
+| D = buy-and-hold minus strategy | +5.38 | 
+| One-sided 95% lower bound | +3.36 |
+| Bootstrap p, one-sided | 0.0001 (the smallest possible with 10,000 draws) | 
+| Block length (months) | 51.6 |
+| p with fixed 12 / 60-month blocks | 0.0001 / 0.0001 | 
+| Normal check (influence-function se) | z = 5.75 | 
+| Clears the t > 3.0 hurdle | Yes | 
+| Reading | Significant | 
+
+Daily measures, 1927-06-30 to 2025-12-31, with 95% bootstrap CIs (reported, not tested):
+
+| Measure | Strategy | Buy-and-hold | Difference |
+| --- | --- | --- | --- | 
+| 5% CVaR (% loss per day) | 1.68 (1.46 to 1.94) | 2.60 (2.18 to 3.02) | -0.92 (-1.20 to -0.64) |
+| Max drawdown (%) | -48.7 (-55.3 to -31.2) | -83.2 (-89.2 to -50.7) | +34.5 (10.6 to 48.9) | 
+| CAGR (%) | 9.53 (6.87 to 12.27) | 11.54 (7.17 to 15.66) | -2.01 (-4.66 to 0.69) | 
+| Sortino | 0.79 (0.48 to 1.16) | 0.73 (0.40 to 1.09) | +0.06 (-0.17 to 0.30) |
+| Calmar | 0.196 (0.137 to 0.374)| 0.139 (0.085 to 0.289) | +0.057 (-0.021 to 0.175) |
+
+Crash cycles (the 16 from the crash-dependence check; per-cycle returns in
+'h4_crash_cycles.csv'):
+
+| Phase | Mean strategy minus buy-and-hold (points) | 95% CI (resampling cycles) | Cycles where the strategy did better | 
+| --- | --- | --- | --- |
+|Decline | +20.2 | 13.8 to 27.4 | 16 of 16 |
+| Recovery | -106.5 | -251.1 to -28.3 | 0 of 16 | 
+| Whole cycle | -4.5 | -14.4 to 4.3 | 5 of 16 | 
+
+**Reading:** H4 is significant. The strategy's worst 5% of months lose 7.4% on 
+average against 12.8% for buy-and-hold, and the result holds at every block
+length and clears the t > 3 hurdle. In all 16 crashes the strategy lost less on 
+the way down, and in all 16 it gained less on the way back up, because the
+50/200 rule re-enters late. Over whole cycles it came out ahead in 5 of 16, and 
+the average difference cannot be told from zero. The recovery average is
+dominated by 1932-1945 (buy-and-hold +1,315%, strategy +165%). Protection was
+weakest in the fastest crashes (1987: -28.3% against -34.6%; 2020: -31.2%
+against -38.4%), where a 200-day average reacts too slowly.
+
+
 ## Deviations from the plan
 Any change after registration is logged here with a date and reason.
 
